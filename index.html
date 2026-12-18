@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Тест: ритм, желания и чувства</title>
+  <title>Тест: половая конституция, желания и чувства</title>
   <style>
     :root {
       --bg: #f6f4f0;
@@ -12,6 +12,8 @@
       --muted: #59636e;
       --accent: #2f5d50;
       --accent-soft: #e6efe9;
+      --accent-warm: #8c5a3c;
+      --accent-warm-soft: #f5ebe4;
       --border: #dcd8d0;
     }
     * { box-sizing: border-box; }
@@ -33,6 +35,7 @@
     }
     h1 { margin: 0 0 8px; font-size: 1.5rem; }
     h2 { margin: 0 0 12px; font-size: 1.15rem; color: var(--accent); }
+    h3 { margin: 16px 0 8px; font-size: 1.05rem; color: var(--ink); }
     p { margin: 0 0 10px; color: var(--muted); }
     .note {
       font-size: 0.9rem;
@@ -76,15 +79,53 @@
     .btn-secondary { background: #e8e5de; color: var(--ink); }
     .result { display: none; }
     .result.show { display: block; }
-    .tag {
-      display: inline-block;
+    .result-block {
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+    }
+    .result-block.type {
       background: var(--accent-soft);
-      color: var(--accent);
+      border-color: #c5dbce;
+    }
+    .result-block.wants {
+      background: var(--accent-warm-soft);
+      border-color: #e6d1c3;
+    }
+    .badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
       font-weight: 600;
-      padding: 4px 10px;
+      padding: 4px 12px;
       border-radius: 999px;
       font-size: 0.9rem;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
+    }
+    .badge.warm {
+      background: var(--accent-warm);
+    }
+    .result-text {
+      color: var(--ink);
+      margin: 0 0 8px;
+    }
+    .meter {
+      height: 10px;
+      background: #dce5df;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 6px;
+    }
+    .meter-fill {
+      height: 100%;
+      background: var(--accent);
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+    .meter-label {
+      font-size: 0.85rem;
+      color: var(--muted);
     }
     pre.summary {
       white-space: pre-wrap;
@@ -93,21 +134,27 @@
       border-radius: 10px;
       padding: 14px;
       font-family: inherit;
-      font-size: 0.95rem;
+      font-size: 0.92rem;
     }
+    ul.tips {
+      margin: 6px 0 0;
+      padding-left: 20px;
+      color: var(--ink);
+    }
+    ul.tips li { margin-bottom: 4px; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="hero">
       <h1>Анкета: ритм, желания и чувства</h1>
-      <p>Не экзамен и не «диагноз». Помогает понять твой текущий фон, что мешает или помогает близости, и о чём важно договориться вдвоём.</p>
-      <div class="note">Любой вопрос можно пропустить. В конце появится сводка — её можно скопировать и обсудить в удобный момент.</div>
+      <p>Не экзамен и не «диагноз». Помогает ориентировочно определить тип половой конституции, понять, чего ты сейчас хочешь от близости, и о чём важно договориться вдвоём.</p>
+      <div class="note">Любой вопрос можно пропустить. В конце появятся два понятных блока: <b>тип половой конституции</b> и <b>чего ты сейчас хочешь</b> — плюс готовая сводка для обсуждения.</div>
     </div>
 
     <form id="quiz">
       <div class="card">
-        <h2>Часть 1. Ориентировочный базовый ритм (за последние полгода–год)</h2>
+        <h2>Часть 1. Ориентировочная половая конституция (за последние полгода–год)</h2>
 
         <div class="q">
           <div class="q-title">1. Спонтанное желание без прикосновений и контекста</div>
@@ -187,14 +234,28 @@
       </div>
 
       <div class="actions">
-        <button type="submit" class="btn-primary">Показать сводку</button>
+        <button type="submit" class="btn-primary">Узнать результат</button>
         <button type="reset" class="btn-secondary">Сбросить</button>
       </div>
     </form>
 
     <div id="result" class="card result">
-      <div id="tag" class="tag"></div>
-      <p id="disclaimer"></p>
+      <h2>Итоги теста</h2>
+
+      <div class="result-block type">
+        <div id="typeBadge" class="badge"></div>
+        <div class="meter"><div id="meterFill" class="meter-fill"></div></div>
+        <div id="meterLabel" class="meter-label"></div>
+        <p id="typeDesc" class="result-text" style="margin-top:10px;"></p>
+      </div>
+
+      <div class="result-block wants">
+        <div class="badge warm">Что хочет парень сейчас</div>
+        <p id="wantsHeadline" class="result-text" style="font-weight:600;"></p>
+        <ul id="wantsList" class="tips"></ul>
+      </div>
+
+      <h3>Готовая сводка для обсуждения вдвоём</h3>
       <pre id="summary" class="summary"></pre>
       <div class="actions">
         <button type="button" id="copyBtn" class="btn-primary">Скопировать сводку</button>
@@ -205,8 +266,12 @@
   <script>
     const form = document.getElementById("quiz");
     const resultEl = document.getElementById("result");
-    const tagEl = document.getElementById("tag");
-    const discEl = document.getElementById("disclaimer");
+    const typeBadge = document.getElementById("typeBadge");
+    const meterFill = document.getElementById("meterFill");
+    const meterLabel = document.getElementById("meterLabel");
+    const typeDesc = document.getElementById("typeDesc");
+    const wantsHeadline = document.getElementById("wantsHeadline");
+    const wantsList = document.getElementById("wantsList");
     const sumEl = document.getElementById("summary");
     const copyBtn = document.getElementById("copyBtn");
 
@@ -217,42 +282,113 @@
 
     form.addEventListener("submit", (e) => {
       e.preventDefault();
+
+      // 1. Расчёт половой конституции
       const scores = ["c1", "c2", "c3", "c4"].map(getRadio).map(v => v ? Number(v) : 0);
       const answeredScores = scores.filter(n => n > 0);
       const sum = answeredScores.reduce((a, b) => a + b, 0);
+      const maxPossible = answeredScores.length * 3;
 
-      let label = "Недостаточно ответов для оценки ритма";
-      let disc = "Часть вопросов пропущена — это нормально. Опирайтесь на текстовые ответы и чувства.";
+      let typeName = "Недостаточно ответов";
+      let descText = "Вы пропустили большую часть вопросов из части 1. Чтобы определить ориентировочный тип конституции, ответьте хотя бы на 3 из 4 первых вопросов.";
+      let pct = 0;
+
       if (answeredScores.length >= 3) {
         const avg = sum / answeredScores.length;
+        pct = Math.round(((avg - 1) / 2) * 100);
+        if (pct < 10) pct = 10;
+
         if (avg >= 2.5) {
-          label = "Ориентировочно: высокий базовый ритм (популярная рамка)";
+          typeName = "Сильная половая конституция (ориентировочно)";
+          descText = "У тебя высокий базовый уровень влечения и хорошая устойчивость к рутине и нагрузкам. Желание часто возникает спонтанно, а паузы в сексе могут вызывать внутреннее напряжение.";
         } else if (avg >= 1.6) {
-          label = "Ориентировочно: средний / контекстный ритм (популярная рамка)";
+          typeName = "Средняя половая конституция (ориентировочно)";
+          descText = "У тебя гибкий, контекстный профиль: желание есть, но оно заметно зависит от усталости, сна, приватности и настроения. Колебания между «хочу» и «сейчас не до того» — норма.";
         } else {
-          label = "Ориентировочно: более редкий спонтанный ритм (популярная рамка)";
+          typeName = "Слабая половая конституция (ориентировочно)";
+          descText = "Спонтанное желание возникает реже, а для включения важнее эмоциональный комфорт, отдых и отсутствие давления. Помни: это не диагноз и не оценка, а лишь особенность темпа.";
         }
-        disc = "Это не диагноз и не «приговор»: на реальное желание сильно влияют сон, стресс, приватность и эмоции.";
       }
 
-      const w1 = getRadio("w1") || "не указано";
-      const w2 = getRadio("w2") || "не указано";
-      const w3 = document.getElementById("w3").value.trim() || "не заполнено";
-      const f1 = getRadio("f1") || "не указано";
-      const f2 = document.getElementById("f2").value.trim() || "не заполнено";
+      typeBadge.textContent = typeName;
+      meterFill.style.width = `${pct}%`;
+      meterLabel.textContent = answeredScores.length >= 3
+        ? `Набрано баллов: ${sum} из ${maxPossible} (популярная рамка оценки)`
+        : "Недостаточно данных для шкалы";
+      typeDesc.textContent = descText;
 
-      const text = [
-        `Оценка ритма: ${label} (сумма ответов: ${sum})`,
-        `Важнее всего на встречах: ${w1}`,
-        `Что чаще мешает включиться: ${w2}`,
-        `Желания / границы: ${w3}`,
-        `Реакция на сравнение: ${f1}`,
-        `Как хочется обсуждать тему: ${f2}`
-      ].join("\n");
+      // 2. Интерпретация «Что хочет парень»
+      const w1 = getRadio("w1");
+      const w2 = getRadio("w2");
+      const w3 = document.getElementById("w3").value.trim();
+      const f1 = getRadio("f1");
+      const f2 = document.getElementById("f2").value.trim();
 
-      tagEl.textContent = label;
-      discEl.textContent = disc;
-      sumEl.textContent = text;
+      const tips = [];
+
+      if (w1 === "Секс и телесная разрядка") {
+        wantsHeadline.textContent = "Сейчас на встречах ему важен прямой телесный контакт и интимная разрядка.";
+      } else if (w1 === "Сначала выдохнуть и побыть рядом, а там по настроению") {
+        wantsHeadline.textContent = "Сейчас ему нужно сначала расслабиться и побыть рядом без давления — желание приходит после отдыха.";
+      } else if (w1 === "Спокойствие, объятия, сон, без ожиданий") {
+        wantsHeadline.textContent = "Сейчас его главный запрос — отдых, нежность и объятия без обязательного перехода к сексу.";
+      } else {
+        wantsHeadline.textContent = "Точный запрос на встречи не выбран — лучше опираться на его слова ниже.";
+      }
+
+      if (w2 && w2 !== "Не хочу отвечать") {
+        if (w2.includes("уединения")) {
+          tips.push("Ему критически не хватает чувства безопасности и приватности — страх, что кто-то услышит, «выключает» желание.");
+        } else if (w2.includes("Усталость")) {
+          tips.push("Учёба и недосып забирают силы: прежде чем переходить к сексу, ему нужно просто восстановить ресурс.");
+        } else if (w2.includes("спешки")) {
+          tips.push("Ему мешает ощущение «надо успеть» — лучше убрать таймер и договариваться о встрече без спешки.");
+        } else if (w2.includes("эмоционального тепла")) {
+          tips.push("Ему важно больше нежности, разговоров и тактильного тепла до самого секса.");
+        }
+      }
+
+      if (f1 && f1 !== "Не хочу отвечать") {
+        if (f1.includes("Давление")) {
+          tips.push("Сравнение с другой парой вызвало у него чувство давления и неполноценности — лучше больше не сравнивать.");
+        } else if (f1.includes("Раздражение")) {
+          tips.push("Сравнение вызвало защитную реакцию и желание закрыться.");
+        } else if (f1.includes("Вину")) {
+          tips.push("Он чувствует вину за то, что не оправдывает ожиданий — важно поддержать его и снять напряжение.");
+        } else if (f1.includes("Спокойствие")) {
+          tips.push("Сравнение его не задело, но ему могло быть непонятно, почему возникла проблема.");
+        }
+      }
+
+      if (w3) {
+        tips.push(`Его личный запрос: «${w3}»`);
+      }
+      if (f2) {
+        tips.push(`Чтобы он чувствовал себя услышанным: «${f2}»`);
+      }
+
+      if (tips.length === 0) {
+        tips.push("Дополнительные пункты пропущены — обсудите вдвоём, что для каждого из вас создаёт комфорт.");
+      }
+
+      wantsList.innerHTML = "";
+      tips.forEach(t => {
+        const li = document.createElement("li");
+        li.textContent = t;
+        wantsList.appendChild(li);
+      });
+
+      // 3. Текстовая сводка
+      const summaryLines = [
+        `Половая конституция: ${typeName}${answeredScores.length >= 3 ? ` (${sum}/${maxPossible} б.)` : ""}`,
+        `Что хочет на встречах: ${w1 || "не указано"}`,
+        `Что мешает включиться: ${w2 || "не указано"}`,
+        `Личные желания / границы: ${w3 || "не заполнено"}`,
+        `Реакция на сравнение: ${f1 || "не указано"}`,
+        `Как обсуждать тему: ${f2 || "не заполнено"}`
+      ];
+
+      sumEl.textContent = summaryLines.join("\n");
       resultEl.classList.add("show");
       resultEl.scrollIntoView({ behavior: "smooth" });
     });
@@ -260,7 +396,7 @@
     copyBtn.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(sumEl.textContent);
-        copyBtn.textContent = "Скопировано";
+        copyBtn.textContent = "Скопировано!";
         setTimeout(() => (copyBtn.textContent = "Скопировать сводку"), 1800);
       } catch {
         copyBtn.textContent = "Выделите текст вручную";
